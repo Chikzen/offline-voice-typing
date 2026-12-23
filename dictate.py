@@ -685,6 +685,22 @@ def paste(text):
         _pasting.clear()
 
 
+def _keep_case(rep):
+    """Matching ignores case, so a rule written in lower case used to turn a
+    capitalised word at the start of a sentence ("Финиш.") into a lower-case
+    one ("фініш."). An all-lower-case replacement now copies the capital of
+    the matched word. A replacement with its own casing (Victron, кВт·год)
+    is inserted exactly as written, as before."""
+    if rep != rep.lower():
+        return rep
+
+    def sub(match):
+        if match.group(0)[:1].isupper():
+            return rep[:1].upper() + rep[1:]
+        return rep
+    return sub
+
+
 def _load_replacements():
     """Словник власних назв: моделі нестабільні на брендах, а локальна
     заміна коштує нуль мілісекунд і нуль центів."""
@@ -702,7 +718,7 @@ def _load_replacements():
                 continue
             rx = re.compile(r"(?<!\w)" + re.escape(pat) + r"(?!\w)",
                             re.IGNORECASE | re.UNICODE)
-            pairs.append((rx, rep))
+            pairs.append((rx, _keep_case(rep)))
     except Exception as exc:
         log("WARNING replacements.txt: %s" % exc)
     # Довші правила застосовуються першими: інакше "пайлон" спрацює
